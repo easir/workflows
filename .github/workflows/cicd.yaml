@@ -834,7 +834,7 @@ jobs:
             type=ref,event=tag
             type=sha,enable=true,priority=100,prefix=,suffix=,format=long
             type=raw,value=${{needs.setup_variables.outputs.imagetag}}
-            type=raw,value=sandbox-${{ needs.setup_variables.outputs.timestamp }}-${{ needs.setup_variables.outputs.github-sha }}
+            type=raw,value=sandbox-${{ needs.setup_variables.outputs.timestamp }}-${{ needs.setup_variables.outputs.github-sha }},enable=${{ github.ref != 'refs/heads/legacy' && github.base_ref != 'legacy' }}
             type=raw,value=latest,enable={{is_default_branch}}
           labels: |
             org.opencontainers.image.source=https://github.com/easir/${{needs.setup_variables.outputs.app}}
