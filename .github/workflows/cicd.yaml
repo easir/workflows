@@ -445,7 +445,8 @@ jobs:
         if: ${{ needs.setup_variables.outputs.app == 'zebra' }}
         run: |
           docker run -d --name es -v $(pwd)/database/scripts:/usr/share/elasticsearch/config/scripts -p 9200:9200 -p 9300:9300 elasticsearch:2.4.4 --script.engine.groovy.inline.aggs=on --logger.discovery=DEBUG --script.index=true --script.indexed=on
-          sudo apt update && sudo apt install -y mysql-client
+          # The runner ships a mysql client. Upgrading it also upgrades mysql-server, whose setup fails here.
+          command -v mysql || { sudo apt update && sudo apt install -y mysql-client; }
           sleep 15
           mysql -h 127.0.0.1 -proot -u root zebra-tests < database/schema/mysql-schema.dump
       - name: elasticsearch 7
