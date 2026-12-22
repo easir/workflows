@@ -105,6 +105,41 @@ initialisation when a script errors.
 `UseNPM`, `NodeVersion`, `DisableNodeBuild`, `DisableKarmaTests`, `DisableJestTests`,
 `AdditionalJestParameters`.
 
+## What every SAD service runs
+
+Applies to `ce-sad` and the `sad-*` PHP services that call `cicd.yaml`. The frontends
+(`sad-frontend`, `ce-sad-frontend`) are not covered here.
+
+| step | what the caller sets |
+|---|---|
+| install | `PhpVersion: "8.4"` |
+| tests | nothing: phpunit runs by default, never set `SkipTests` or `SkipUnitTests` to `true` |
+| static analysis | `EnablePhpstan: true` |
+| coding standard | nothing: phpcs runs by default, never set `SkipPhpcs` to `true` |
+| composer audit | `ComposerAudit: "high"`, plus a weekly `audit.yaml` calling `composer-audit.yaml` |
+| container lint | `LintContainer: "*"` |
+| image build | nothing: `master` always builds, a PR builds when it changes the `Dockerfile` or carries `deploy-test` |
+
+`SkipImageBuild: ${{ github.ref != 'refs/heads/master' }}` does what the default already does.
+Only a repository whose default branch is not `master` needs it, keyed on its own branch
+(`sad-nvap` uses `main`).
+
+### Repositories that differ
+
+State on 2026-12-21. A service that cannot run a step gets a row here, with the reason, in the
+same PR that changes its caller.
+
+| repo | differs in | why |
+|---|---|---|
+| `ce-sad`, `sad-pks` | `SkipUnitTests: true`, `UseMakeTargets: local-tests` | tests need the `cengine`, `skoda_lms` and `zebra` databases and extra env vars; `make local-tests` sets them up, migrates, seeds, then runs phpunit |
+| `ce-sad`, `sad-pks` | no `LintContainer` | Laravel, no `bin/console` |
+| `ce-sad`, `sad-pks` | no `ComposerAudit` | open high advisories: `phpseclib/phpseclib` 4.0.4 (both), `mtdowling/jmespath.php` 2.9.2 (`sad-pks`) |
+| `sad-aftersales` | `LintContainer: "prod,test"` | the dev container does not build: `messenger.yaml` routes to `async`, which is defined only for prod and test |
+| `sad-leads` | `LintContainer: "dev,staging,test"` | the prod container failed `lint:container` when the gate was added, cause not found yet |
+
+`sad-data-pool`, `sad-dsm`, `sad-idk`, `sad-nadin`, `sad-nvap`, `sad-pao`, `sad-pvs-light` and
+`sad-sso` match the table above.
+
 ## Traps
 
 - **`EnableMysql` and `EnableRedis` do nothing.** They are declared but never read. At
